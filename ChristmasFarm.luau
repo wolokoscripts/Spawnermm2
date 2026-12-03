@@ -163,16 +163,86 @@ end
 local PulseWindow = {}
 
 function PulseWindow.create(environment, nova, layout, parent)
+	-- A dedicated evergreen/crimson winter palette, rather than the stock Nova preset.
+	pcall(function()
+		nova.Theme.setBase("Forest")
+		nova.Theme.setMany({
+			Background = environment.Color3.fromHex("09130F"), Sidebar = environment.Color3.fromHex("0D1B14"),
+			Surface = environment.Color3.fromHex("12231A"), Surface2 = environment.Color3.fromHex("193126"),
+			Elevated = environment.Color3.fromHex("234333"), Line = environment.Color3.fromHex("31523D"),
+			Text = environment.Color3.fromHex("F4F7EF"), Muted = environment.Color3.fromHex("B2C5B6"),
+			Faint = environment.Color3.fromHex("718A78"), Accent = environment.Color3.fromHex("C52E43"),
+			Success = environment.Color3.fromHex("39B875"), Warning = environment.Color3.fromHex("E8B84C"),
+			Danger = environment.Color3.fromHex("F05B68"), Glass = environment.Color3.fromHex("F8F4E8"),
+		})
+	end)
 	local window = nova:CreateWindow({
-		Title = "Christmas Farm", Subtitle = "Murder Mystery 2", Footer = "Christmas Edition 2026", Initial = "C",
-		GuiName = "ChristmasFarm", Parent = parent, Accent = environment.Color3.fromRGB(190, 38, 55),
-		LogoGlow = environment.Color3.fromRGB(36, 150, 83),
-		Size = environment.Vector2.new(680, 500), MinSize = environment.Vector2.new(560, 420),
-		Key = environment.Enum.KeyCode.LeftControl, SidebarWidth = 150, Scale = 0.92, Density = "Compact",
-		SearchText = "Search", Blur = false,
+		Title = "🎄 Christmas Farm", Subtitle = "❄ Murder Mystery 2 • Winter Edition", Footer = "✦ Merry Christmas 2026 ✦", Initial = "C",
+		GuiName = "ChristmasFarm", Parent = parent, Accent = environment.Color3.fromRGB(197, 46, 67),
+		LogoGlow = environment.Color3.fromRGB(57, 184, 117),
+		Size = environment.Vector2.new(700, 520), MinSize = environment.Vector2.new(570, 440),
+		Key = environment.Enum.KeyCode.LeftControl, SidebarWidth = 158, Scale = 0.94, Density = "Compact",
+		SearchText = "Find a setting", Blur = false,
 	})
+	pcall(function()
+		nova.Theme.setMany({
+			Background = environment.Color3.fromHex("09130F"), Sidebar = environment.Color3.fromHex("0D1B14"),
+			Surface = environment.Color3.fromHex("12231A"), Surface2 = environment.Color3.fromHex("193126"),
+			Elevated = environment.Color3.fromHex("234333"), Line = environment.Color3.fromHex("31523D"),
+			Text = environment.Color3.fromHex("F4F7EF"), Muted = environment.Color3.fromHex("B2C5B6"),
+			Faint = environment.Color3.fromHex("718A78"), Accent = environment.Color3.fromHex("C52E43"),
+			Success = environment.Color3.fromHex("39B875"), Warning = environment.Color3.fromHex("E8B84C"),
+			Danger = environment.Color3.fromHex("F05B68"), Glass = environment.Color3.fromHex("F8F4E8"),
+		})
+	end)
 	local tabs = Layout.createTabs(window, layout)
 	return window, tabs
+end
+
+local ChristmasDecor = {}
+
+function ChristmasDecor.install(environment, nova, window)
+	local utility = nova.U
+	local trim = utility.new("Frame", {Name = "ChristmasGarland", Position = environment.UDim2.new(0, 22, 0, 2),
+		Size = environment.UDim2.new(1, -120, 0, 9), BackgroundTransparency = 1, ZIndex = 80, Parent = window.Header})
+	local wire = utility.new("Frame", {Name = "EvergreenWire", Position = environment.UDim2.new(0, 0, 0, 3),
+		Size = environment.UDim2.new(1, 0, 0, 2), BorderSizePixel = 0, BackgroundColor3 = environment.Color3.fromHex("39744C"),
+		BackgroundTransparency = 0.12, ZIndex = 80, Parent = trim})
+	utility.corner(wire, environment.UDim.new(1, 0))
+	local bulbs, colors = {}, {"D94755", "E9BC59", "48B77A", "9ADCF0", "D94755", "E9BC59", "48B77A", "9ADCF0", "D94755"}
+	for index, hex in ipairs(colors) do
+		local bulb = utility.new("Frame", {Name = "GarlandLight" .. index, AnchorPoint = environment.Vector2.new(0.5, 0.5),
+			Position = environment.UDim2.new((index - 1) / (#colors - 1), 0, 0, 4), Size = environment.UDim2.fromOffset(7, 7),
+			BorderSizePixel = 0, BackgroundColor3 = environment.Color3.fromHex(hex), BackgroundTransparency = 0.05, ZIndex = 82, Parent = trim})
+		utility.corner(bulb, environment.UDim.new(1, 0))
+		local stroke = utility.stroke(bulb, environment.Color3.fromHex("FFF2CF"), 1, 0.48)
+		table.insert(bulbs, {object = bulb, phase = index * 0.72, stroke = stroke})
+	end
+	local snow = utility.new("TextLabel", {Name = "HeaderSnowflake", BackgroundTransparency = 1, Text = "❄",
+		TextColor3 = environment.Color3.fromHex("BDEAF0"), TextTransparency = 0.12, TextSize = 17,
+		Font = environment.Enum.Font.GothamBold, AnchorPoint = environment.Vector2.new(1, 0),
+		Position = environment.UDim2.new(1, -94, 0, 11), Size = environment.UDim2.fromOffset(22, 22),
+		ZIndex = 81, Parent = window.Header})
+	local started = environment.os.clock()
+	local connection
+	connection = nova.Services.RunService.RenderStepped:Connect(function()
+		if window.Destroyed or not trim.Parent then
+			if connection then connection:Disconnect() end
+			return
+		end
+		local elapsed = environment.os.clock() - started
+		for _, entry in ipairs(bulbs) do
+			local glow = (environment.math.sin(elapsed * 2.6 + entry.phase) + 1) * 0.5
+			entry.object.BackgroundTransparency = 0.04 + (1 - glow) * 0.38
+			if entry.stroke then entry.stroke.Transparency = 0.32 + (1 - glow) * 0.48 end
+		end
+		snow.Rotation = environment.math.sin(elapsed * 0.45) * 12
+	end)
+	return function()
+		if connection.Connected then connection:Disconnect() end
+		if trim.Parent then trim:Destroy() end
+		if snow.Parent then snow:Destroy() end
+	end
 end
 
 local PulseTab = {}
@@ -22768,14 +22838,14 @@ end
 
 
 
-function FarmRuntime.controls(context, api)
+function FarmRuntime.controls(context, api, protection)
 	local section, settings, environment = context.section, context.configuration.farm, context.environment
 	settings.method = "Under Map"
-	section:Header("🔴🟡🟢🔴🟡🟢🔴🟡🟢")
-	section:Header("🎄 CHRISTMAS FARM 2026 🎄")
+	section:Header("✦ ❄ ✦ CHRISTMAS FARM ✦ ❄ ✦")
 	pcall(function()
-		section:Paragraph({Title = "❄️ Winter Edition", Content = "Merry Christmas • Safe coin farming • Festive red & evergreen"})
+		section:Paragraph({Title = "🎄 MERRY CHRISTMAS 2026", Content = "A winter-themed MM2 farm with evergreen panels, cranberry accents and golden holiday details"})
 	end)
+	section:Header("🔴  ✧  🟡  ✧  🟢  ✧  ❄")
 	section:Header("🎁 FARM STATISTICS")
 	local grid = section:Grid({Columns = 2, Height = 66, MinWidth = 150})
 	local cards = {}
@@ -22796,6 +22866,9 @@ function FarmRuntime.controls(context, api)
 		section:Toggle({Text = option[1], Default = api["get" .. option[2]] and api["get" .. option[2]]() or option[3],
 			Callback = api["set" .. option[2]]})
 	end
+	section:Header("🛡️ PLAYER PROTECTION")
+	section:Toggle({Text = "Anti-Fling", Default = protection.getAntiFling(), Callback = protection.setAntiFling})
+	section:Toggle({Text = "Anti-AFK", Default = protection.getAntiAFK(), Callback = protection.setAntiAFK})
 	section:Toggle({Text = "Auto Respawn on Full Bag", Default = api.getRespawn(), Callback = api.setRespawn})
 	section:Dropdown({Text = "Respawn Role", Options = {{code = "Sheriff", label = "Sheriff"},
 		{code = "Innocent", label = "Innocent"}, {code = "Murderer", label = "Murderer"}},
@@ -22821,6 +22894,55 @@ function FarmRuntime.controls(context, api)
 			end)
 		end
 	end)
+end
+
+-- Local player protection used by the Christmas Farm window only.
+local ProtectionRuntime = {}
+
+function ProtectionRuntime.install(context)
+	local environment, player = context.environment, context.player
+	local virtualUser = nil
+	pcall(function() virtualUser = environment.game:GetService("VirtualUser") end)
+	local state = {antiFling = false, antiAfk = true, stopped = false, lastGuard = 0}
+	local vector = environment.Vector3
+
+	context.connect(player.Idled, function()
+		if state.stopped or not state.antiAfk or not virtualUser then return end
+		pcall(function()
+			virtualUser:CaptureController()
+			virtualUser:ClickButton2(environment.Vector2.new(0, 0))
+		end)
+	end)
+
+	context.connect(context.runService.Heartbeat, function()
+		if state.stopped or not state.antiFling then return end
+		local now = environment.os.clock()
+		if now - state.lastGuard < 0.08 then return end
+		state.lastGuard = now
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not root or not humanoid or humanoid.Health <= 0 then return end
+		local ok, linear, angular = pcall(function()
+			return root.AssemblyLinearVelocity, root.AssemblyAngularVelocity
+		end)
+		if not ok then return end
+		-- Ignore normal farm movement; only clamp abnormal fling-level impulses.
+		if linear.Magnitude > 180 or angular.Magnitude > 180 then
+			pcall(function()
+				root.AssemblyLinearVelocity = vector.new(0, environment.math.clamp(linear.Y, -85, 85), 0)
+				root.AssemblyAngularVelocity = vector.zero
+			end)
+		end
+	end)
+
+	local api = {}
+	function api.setAntiFling(value) state.antiFling = value == true end
+	function api.getAntiFling() return state.antiFling end
+	function api.setAntiAFK(value) state.antiAfk = value == true end
+	function api.getAntiAFK() return state.antiAfk end
+	function api.stop() state.stopped = true; state.antiFling = false; state.antiAfk = false end
+	return api
 end
 
 local FlingFeature = {}
@@ -51005,6 +51127,7 @@ function PulseApplication.create(environment, parent, versions)
 	local nova = NovaFoundation.create(environment)
 	local layout = Layout.create()
 	local window, tabs = PulseWindow.create(environment, nova, layout, parent)
+	local removeChristmasDecor = ChristmasDecor.install(environment, nova, window)
 	local globals = environment.getgenv()
 	globals.__christmasFarmWindow = window
 	local hub = {W = window, Nova = nova, NovaTabs = tabs, tabs = {}, _tabList = {}, _ckeys = {}}
@@ -51058,10 +51181,13 @@ function PulseApplication.create(environment, parent, versions)
 	local aim = AimEngine.install(aimContext)
 	aimContext.aim = aim
 	SheriffRuntime.install(aimContext)
+	local protection = ProtectionRuntime.install(farmContext)
 	local _, motion, api, stopFarm = FarmRuntime.install(farmContext)
-	FarmRuntime.controls(farmContext, api)
+	FarmRuntime.controls(farmContext, api, protection)
 	window.OnDestroy = function()
 		pcall(stopFarm)
+		pcall(protection.stop)
+		pcall(removeChristmasDecor)
 		pcall(aim.stop)
 		for _, connection in ipairs(connections) do pcall(function() connection:Disconnect() end) end
 		if globals.__christmasFarmWindow == window then globals.__christmasFarmWindow = nil end
@@ -51119,6 +51245,8 @@ return {
 	FarmState = FarmState,
 	FarmMotion = FarmMotion,
 	FarmRuntime = FarmRuntime,
+	ChristmasDecor = ChristmasDecor,
+	ProtectionRuntime = ProtectionRuntime,
 	FlingFeature = FlingFeature,
 	EspSettings = EspSettings,
 	EspText = EspText,
